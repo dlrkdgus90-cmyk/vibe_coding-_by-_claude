@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import { cache } from "react";
 import { getPrisma } from "./prisma";
 import { createClient } from "./supabase/server";
@@ -29,6 +30,8 @@ export async function syncMember(email: string, nickname: string) {
  * 한 번의 요청 안에서는 결과를 재사용합니다.
  */
 export const getCurrentMember = cache(async (): Promise<CurrentMember | null> => {
+  // 로그인 확인은 토큰 만료를 현재 시각과 비교하므로, 미리 그려 두지 않고 실제 요청이 왔을 때만 실행합니다.
+  await connection();
   const supabase = await createClient();
   // getClaims()는 로그인 토큰의 서명을 검증하므로, 쿠키 내용을 그대로 믿지 않습니다.
   const { data } = await supabase.auth.getClaims();
