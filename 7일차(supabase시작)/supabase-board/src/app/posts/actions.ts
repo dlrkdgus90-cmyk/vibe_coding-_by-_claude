@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
+import { createCommentRecord, deleteOwnComment, parseCommentInput } from "@/lib/comments";
 import {
   createPostRecord,
   deleteOwnPost,
@@ -63,4 +64,44 @@ export async function deletePost(postId: number) {
 
   revalidatePath("/");
   redirect("/");
+}
+
+export type CommentFormState =
+  | { error?: string; content?: string; submittedAt?: number }
+  | undefined;
+
+export async function createComment(
+  postId: number,
+  _prev: CommentFormState,
+  formData: FormData,
+): Promise<CommentFormState> {
+  const id = parsePostId(postId);
+  if (!id) return { error: "잘못된 게시물입니다." };
+
+  // 댓글도 저장 직전에 서버에서 로그인 여부를 다시 확인합니다.
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+
+  const { content, error } = parseCommentInput(formData);
+  if (error) return { error, content, submittedAt: Date.now() };
+
+  const saved = await createCommentRecord(id, member.id, content);
+  if (!saved) {
+    return { error: "글이 삭제되어 댓글을 달 수 없습니다.", content, submittedAt: Date.now() };
+  }
+
+  revalidatePath("/");
+  // 성공하면 입력칸을 비웁니다.
+  return { submittedAt: Date.now() };
+}
+
+export async function deleteComment(commentId: number) {
+  const id = parsePostId(commentId);
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+
+  // 작성자 조건을 함께 걸어 지우므로, 남의 댓글은 지워지지 않습니다.
+  if (id) await deleteOwnComment(id, member.id);
+
+  revalidatePath("/");
 }

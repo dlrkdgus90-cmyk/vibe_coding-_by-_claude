@@ -23,7 +23,7 @@ export async function getBoard() {
         member: authorSelect,
         comments: {
           orderBy: { id: "asc" },
-          select: { id: true, content: true, member: authorSelect },
+          select: { id: true, memberId: true, content: true, member: authorSelect },
         },
       },
     }),
@@ -44,6 +44,7 @@ export async function getBoard() {
       comments: post.comments.map((comment) => ({
         id: Number(comment.id),
         content: comment.content,
+        authorId: Number(comment.memberId),
         author: toAuthor(comment.member),
       })),
     })),

@@ -1,0 +1,80 @@
+.form {
+  margin-top: 0.75rem;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.submit {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  color: var(--surface);
+  background: var(--accent);
+  border: none;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.error {
+  margin-top: 0.375rem;
+  color: light-dark(#a1261b, #ff9b8f);
+  font-size: 0.875rem;
+}
+
+.hint {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.hint a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.deleteForm {
+  display: inline;
+  margin-left: auto;
+}
+
+.delete {
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delete:hover {
+  color: light-dark(#a1261b, #ff9b8f);
+}
