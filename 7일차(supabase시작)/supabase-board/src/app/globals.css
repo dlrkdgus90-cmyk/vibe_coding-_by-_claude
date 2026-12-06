@@ -1,0 +1,28 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f4f6f5, #121614);
+  --surface: light-dark(#ffffff, #1b211e);
+  --foreground: light-dark(#18211d, #e6ece9);
+  --muted: light-dark(#5a6861, #9caaa3);
+  --line: light-dark(#dde3e0, #2d3631);
+  --accent: light-dark(#17694a, #7fd3ae);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+ul {
+  list-style: none;
+}
