@@ -1,9 +1,8 @@
 import "server-only";
+import { excerpt, extractImageUrls } from "./post-content";
 import { getPrisma } from "./prisma";
 
-const authorSelect = { select: { nickname: true, role: true } } as const;
-
-/** 홈 화면에 필요한 요약 개수와 게시물·댓글 목록을 조회합니다. */
+/** 홈 화면에 필요한 요약 개수와 게시물 목록을 조회합니다. */
 export async function getBoard() {
   const prisma = getPrisma();
 
@@ -16,15 +15,11 @@ export async function getBoard() {
       orderBy: { id: "desc" },
       select: {
         id: true,
-        memberId: true,
         title: true,
         content: true,
         createdAt: true,
-        member: authorSelect,
-        comments: {
-          orderBy: { id: "asc" },
-          select: { id: true, memberId: true, content: true, member: authorSelect },
-        },
+        member: { select: { nickname: true, role: true } },
+        _count: { select: { comments: true, attachments: true } },
       },
     }),
   ]);
@@ -37,20 +32,13 @@ export async function getBoard() {
     posts: posts.map((post) => ({
       id: Number(post.id),
       title: post.title,
-      content: post.content,
+      excerpt: excerpt(post.content),
+      // 목록에는 본문의 첫 이미지를 썸네일로 보여 줍니다.
+      thumbnail: extractImageUrls(post.content)[0] ?? null,
       createdAt: post.createdAt,
-      authorId: Number(post.memberId),
-      author: toAuthor(post.member),
-      comments: post.comments.map((comment) => ({
-        id: Number(comment.id),
-        content: comment.content,
-        authorId: Number(comment.memberId),
-        author: toAuthor(comment.member),
-      })),
+      author: { nickname: post.member.nickname, isAdmin: post.member.role === "admin" },
+      commentCount: post._count.comments,
+      attachmentCount: post._count.attachments,
     })),
   };
-}
-
-function toAuthor(member: { nickname: string; role: string }) {
-  return { nickname: member.nickname, isAdmin: member.role === "admin" };
 }

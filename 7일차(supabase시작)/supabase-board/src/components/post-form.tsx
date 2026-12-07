@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { PostFormState } from "@/app/posts/actions";
+import type { AttachmentInput } from "@/lib/upload-rules";
 import styles from "./form.module.css";
+import { PostEditor } from "./post-editor";
 
 type Props = {
   action: (prev: PostFormState, formData: FormData) => Promise<PostFormState>;
   submitLabel: string;
-  initial?: { title: string; content: string };
+  initial?: { title: string; content: string; attachments: AttachmentInput[] };
+  cancelHref?: string;
 };
 
 /** 글쓰기·글수정 화면에서 함께 쓰는 입력 폼입니다. */
-export function PostForm({ action, submitLabel, initial }: Props) {
+export function PostForm({ action, submitLabel, initial, cancelHref = "/" }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const [uploading, setUploading] = useState(false);
 
   return (
     <form action={formAction} className={styles.form}>
@@ -33,21 +37,17 @@ export function PostForm({ action, submitLabel, initial }: Props) {
           required
         />
       </label>
-      <label className={styles.field}>
-        내용
-        <textarea
-          className={`${styles.input} ${styles.textarea}`}
-          name="content"
-          maxLength={5000}
-          defaultValue={state?.content ?? initial?.content}
-          required
-        />
-      </label>
+      {/* 본문 에디터는 저장에 실패해도 쓴 내용을 그대로 유지합니다. */}
+      <PostEditor
+        initialContent={initial?.content}
+        initialAttachments={initial?.attachments}
+        onBusyChange={setUploading}
+      />
       <div className={styles.actions}>
-        <button className={styles.button} type="submit" disabled={pending}>
-          {pending ? "저장하는 중…" : submitLabel}
+        <button className={styles.button} type="submit" disabled={pending || uploading}>
+          {pending ? "저장하는 중…" : uploading ? "업로드 중…" : submitLabel}
         </button>
-        <Link className={styles.link} href="/">
+        <Link className={styles.link} href={cancelHref}>
           취소
         </Link>
       </div>

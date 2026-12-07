@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { CommentForm } from "@/components/comment-form";
-import commentStyles from "@/components/comment.module.css";
-import { DeleteCommentButton } from "@/components/delete-comment-button";
-import { DeletePostButton } from "@/components/delete-post-button";
-import { getCurrentMember } from "@/lib/auth";
+import { Author } from "@/components/author";
 import { getBoard } from "@/lib/board";
 import styles from "./page.module.css";
 
@@ -29,10 +25,7 @@ export default function Home() {
 async function Board() {
   // 빌드할 때가 아니라 사용자가 접속할 때마다 DB를 조회하게 합니다.
   await connection();
-  const [{ memberCount, postCount, commentCount, posts }, member] = await Promise.all([
-    getBoard(),
-    getCurrentMember(),
-  ]);
+  const { memberCount, postCount, commentCount, posts } = await getBoard();
 
   return (
     <>
@@ -42,58 +35,36 @@ async function Board() {
       <ul className={styles.posts}>
         {posts.map((post) => (
           <li key={post.id}>
-            <article className={styles.card}>
-              <h2 className={styles.title}>{post.title}</h2>
-              <p className={styles.meta}>
-                <Author {...post.author} />
-                <time dateTime={post.createdAt.toISOString()}>
-                  {dateFormat.format(post.createdAt)}
-                </time>
-              </p>
-              <p className={styles.content}>{post.content}</p>
-              {/* 본인 글에만 수정·삭제 버튼을 보여 줍니다. (실제 권한 확인은 서버에서 다시 합니다) */}
-              {member?.id === post.authorId && (
-                <div className={styles.ownerActions}>
-                  <Link className={styles.ownerButton} href={`/posts/${post.id}/edit`}>
-                    수정
-                  </Link>
-                  <DeletePostButton postId={post.id} className={styles.ownerButton} />
-                </div>
-              )}
-              <h3 className={styles.commentHeading}>
-                {`댓글 ${post.comments.length}개`}
-              </h3>
-              <ul className={styles.comments}>
-                {post.comments.map((comment) => (
-                  <li key={comment.id} className={styles.comment}>
-                    <Author {...comment.author} />
-                    <span>{comment.content}</span>
-                    {member?.id === comment.authorId && (
-                      <DeleteCommentButton commentId={comment.id} />
+            <Link className={styles.cardLink} href={`/posts/${post.id}`}>
+              <article className={`${styles.card} ${styles.listCard}`}>
+                <div className={styles.listBody}>
+                  <h2 className={styles.title}>{post.title}</h2>
+                  <p className={styles.meta}>
+                    <Author {...post.author} />
+                    <time dateTime={post.createdAt.toISOString()}>
+                      {dateFormat.format(post.createdAt)}
+                    </time>
+                  </p>
+                  {post.excerpt && <p className={styles.excerpt}>{post.excerpt}</p>}
+                  <p className={styles.counts}>
+                    <span>{`💬 ${post.commentCount}`}</span>
+                    {post.attachmentCount > 0 && (
+                      <span aria-label={`첨부파일 ${post.attachmentCount}개`}>
+                        {`📎 ${post.attachmentCount}`}
+                      </span>
                     )}
-                  </li>
-                ))}
-              </ul>
-              {member ? (
-                <CommentForm postId={post.id} />
-              ) : (
-                <p className={commentStyles.hint}>
-                  <Link href="/login">로그인</Link>하면 댓글을 쓸 수 있어요.
-                </p>
-              )}
-            </article>
+                  </p>
+                </div>
+                {post.thumbnail && (
+                  // Blob 이미지는 이미 압축된 원본이라 next/image 변환 없이 그대로 보여 줍니다.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className={styles.thumbnail} src={post.thumbnail} alt="" loading="lazy" />
+                )}
+              </article>
+            </Link>
           </li>
         ))}
       </ul>
     </>
-  );
-}
-
-function Author({ nickname, isAdmin }: { nickname: string; isAdmin: boolean }) {
-  return (
-    <span className={styles.author}>
-      {nickname}
-      {isAdmin && <span className={styles.badge}>관리자</span>}
-    </span>
   );
 }

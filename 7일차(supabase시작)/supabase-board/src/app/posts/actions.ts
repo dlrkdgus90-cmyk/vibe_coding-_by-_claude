@@ -3,16 +3,36 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
+import { deleteBlobs, parseAttachments, parseUploadedUrls } from "@/lib/blob";
 import { createCommentRecord, deleteOwnComment, parseCommentInput } from "@/lib/comments";
+import { extractImageUrls } from "@/lib/post-content";
 import {
   createPostRecord,
   deleteOwnPost,
+  filterUnreferencedUrls,
   parsePostId,
   parsePostInput,
   updateOwnPost,
 } from "@/lib/posts";
 
-export type PostFormState = { error?: string; title?: string; content?: string } | undefined;
+export type PostFormState = { error?: string; title?: string } | undefined;
+
+/** 폼 값(제목·본문·첨부파일)을 한 번에 검사합니다. */
+function readPostForm(formData: FormData) {
+  const { title, content, error } = parsePostInput(formData);
+  const { attachments, error: attachmentError } = parseAttachments(formData.get("attachments"));
+  return { title, content, attachments, error: error ?? attachmentError };
+}
+
+/**
+ * 이번 글쓰기 중에 올렸지만 최종 본문·첨부파일에 남지 않은 파일을 Blob에서 지웁니다.
+ * (올린 뒤 에디터에서 빼거나 첨부를 취소한 파일)
+ */
+async function discardUnusedUploads(formData: FormData, content: string, keepUrls: string[]) {
+  const keep = new Set([...extractImageUrls(content), ...keepUrls]);
+  const unused = parseUploadedUrls(formData.get("uploaded")).filter((url) => !keep.has(url));
+  await deleteBlobs(await filterUnreferencedUrls(unused));
+}
 
 export async function createPost(
   _prev: PostFormState,
@@ -22,13 +42,14 @@ export async function createPost(
   const member = await getCurrentMember();
   if (!member) redirect("/login?next=/posts/new");
 
-  const { title, content, error } = parsePostInput(formData);
-  if (error) return { error, title, content };
+  const { title, content, attachments, error } = readPostForm(formData);
+  if (error) return { error, title };
 
-  await createPostRecord(member.id, title, content);
+  const id = await createPostRecord(member.id, title, content, attachments);
+  await discardUnusedUploads(formData, content, attachments.map((a) => a.url));
 
   revalidatePath("/");
-  redirect("/");
+  redirect(`/posts/${id}`);
 }
 
 export async function updatePost(
@@ -42,16 +63,21 @@ export async function updatePost(
   const member = await getCurrentMember();
   if (!member) redirect(`/login?next=/posts/${id}/edit`);
 
-  const { title, content, error } = parsePostInput(formData);
-  if (error) return { error, title, content };
+  const { title, content, attachments, error } = readPostForm(formData);
+  if (error) return { error, title };
 
-  const updated = await updateOwnPost(id, member.id, title, content);
-  if (!updated) {
-    return { error: "본인이 쓴 글만 수정할 수 있습니다. (글이 이미 삭제되었을 수도 있어요)", title, content };
+  const result = await updateOwnPost(id, member.id, title, content, attachments);
+  if (!result) {
+    return { error: "본인이 쓴 글만 수정할 수 있습니다. (글이 이미 삭제되었을 수도 있어요)", title };
   }
 
+  // 본문에서 빠진 이미지와 지운 첨부파일을 Blob에서도 지웁니다. (실패해도 수정은 끝난 상태입니다)
+  await deleteBlobs(await filterUnreferencedUrls(result.removedUrls));
+  await discardUnusedUploads(formData, content, attachments.map((a) => a.url));
+
   revalidatePath("/");
-  redirect("/");
+  revalidatePath(`/posts/${id}`);
+  redirect(`/posts/${id}`);
 }
 
 export async function deletePost(postId: number) {
@@ -60,9 +86,12 @@ export async function deletePost(postId: number) {
   if (!member) redirect("/login");
 
   // 작성자 조건을 함께 걸어 지우므로, 남의 글은 지워지지 않습니다.
-  if (id) await deleteOwnPost(id, member.id);
+  const result = id ? await deleteOwnPost(id, member.id) : null;
+  // 글에 쓰인 이미지와 첨부파일도 Blob에서 지웁니다. (실패해도 글 삭제는 끝난 상태입니다)
+  if (result) await deleteBlobs(await filterUnreferencedUrls(result.removedUrls));
 
   revalidatePath("/");
+  if (id) revalidatePath(`/posts/${id}`);
   redirect("/");
 }
 
@@ -91,6 +120,7 @@ export async function createComment(
   }
 
   revalidatePath("/");
+  revalidatePath(`/posts/${id}`);
   // 성공하면 입력칸을 비웁니다.
   return { submittedAt: Date.now() };
 }
@@ -104,4 +134,5 @@ export async function deleteComment(commentId: number) {
   if (id) await deleteOwnComment(id, member.id);
 
   revalidatePath("/");
+  revalidatePath("/posts/[id]", "page");
 }

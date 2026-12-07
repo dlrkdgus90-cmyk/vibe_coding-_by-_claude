@@ -50,7 +50,18 @@ async function EditPostSection({ params }: Pick<PageProps<"/posts/[id]/edit">, "
     <PostForm
       action={updatePost.bind(null, result.post.id)}
       submitLabel="수정 완료"
-      initial={{ title: result.post.title, content: result.post.content }}
+      initial={{
+        title: result.post.title,
+        content: result.post.content,
+        attachments: result.post.attachments.map(({ url, pathname, name, contentType, size }) => ({
+          url,
+          pathname,
+          name,
+          contentType,
+          size,
+        })),
+      }}
+      cancelHref={`/posts/${result.post.id}`}
     />
   );
 }
