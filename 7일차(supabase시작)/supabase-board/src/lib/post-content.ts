@@ -46,10 +46,3 @@ export function extractImageUrls(content: string) {
   return parseContent(content).flatMap((block) => (block.type === "image" ? [block.src] : []));
 }
 
-/** 목록에 보여 줄 짧은 글 요약 (이미지 줄은 뺍니다) */
-export function excerpt(content: string, max = 120) {
-  const text = parseContent(content)
-    .flatMap((block) => (block.type === "text" && block.text.trim() ? [block.text.trim()] : []))
-    .join(" ");
-  return text.length > max ? `${text.slice(0, max)}…` : text;
-}

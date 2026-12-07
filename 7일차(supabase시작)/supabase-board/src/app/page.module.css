@@ -107,53 +107,38 @@
   border-color: var(--accent);
 }
 
-/* ---------- 목록 카드 ---------- */
+/* ---------- 목록 (제목만) ---------- */
 
-.cardLink {
+.titleList {
+  margin-top: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.titleList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.titleLink {
   display: block;
-  color: inherit;
+  padding: 1rem 1.25rem;
+  color: var(--foreground);
+  font-weight: 600;
   text-decoration: none;
-}
-
-.cardLink:hover .card,
-.cardLink:focus-visible .card {
-  border-color: var(--accent);
-}
-
-.listCard {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.listBody {
-  flex: 1;
-  min-width: 0;
-}
-
-.excerpt {
-  margin-top: 0.75rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
 
-.counts {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  color: var(--muted);
-  font-size: 0.875rem;
+.titleLink:hover,
+.titleLink:focus-visible {
+  color: var(--accent);
+  background: var(--background);
 }
 
-.thumbnail {
-  flex-shrink: 0;
-  width: 6rem;
-  height: 6rem;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--background);
+.empty {
+  padding: 1rem 1.25rem;
+  color: var(--muted);
 }
 
 /* ---------- 상세 화면 ---------- */
