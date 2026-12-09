@@ -1,0 +1,61 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.temperature {
+  color: var(--foreground);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.condition {
+  margin-left: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 0.8125rem;
+}
+
+.precip {
+  text-align: right;
+}
+
+.precipNone {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.precipNow {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+@media (max-width: 32rem) {
+  .precip {
+    text-align: left;
+  }
+}

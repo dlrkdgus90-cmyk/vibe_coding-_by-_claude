@@ -5,8 +5,7 @@ import { getPrisma } from "./prisma";
 export async function getBoard() {
   const prisma = getPrisma();
 
-  const [memberCount, postCount, commentCount, posts] = await Promise.all([
-    prisma.member.count(),
+  const [postCount, commentCount, posts] = await Promise.all([
     prisma.post.count(),
     prisma.comment.count(),
     prisma.post.findMany({
@@ -17,7 +16,6 @@ export async function getBoard() {
   ]);
 
   return {
-    memberCount,
     postCount,
     commentCount,
     // bigint는 화면으로 넘길 수 없어서 number로 바꿉니다.
