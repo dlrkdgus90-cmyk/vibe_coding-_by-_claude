@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import styles from "@/app/page.module.css";
 import { Author } from "@/components/author";
 import { CommentForm } from "@/components/comment-form";
-import commentStyles from "@/components/comment.module.css";
 import { DeleteCommentButton } from "@/components/delete-comment-button";
 import { DeletePostButton } from "@/components/delete-post-button";
 import { PostBody } from "@/components/post-body";
@@ -40,7 +39,11 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
   const id = parsePostId((await params).id);
   if (!id) notFound();
 
-  const [post, member] = await Promise.all([getPostDetail(id), getCurrentMember()]);
+  // 글은 로그인한 회원만 볼 수 있습니다. 글을 조회하기 전에 먼저 확인해서, 비로그인에게는 글이 있는지조차 알려 주지 않습니다.
+  const member = await getCurrentMember();
+  if (!member) redirect(`/login?next=/posts/${id}`);
+
+  const post = await getPostDetail(id);
   if (!post) notFound();
 
   return (
@@ -71,7 +74,7 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
       )}
 
       {/* 수정은 본인 글에만, 삭제는 본인 글이거나 관리자일 때 버튼을 보여 줍니다. (실제 권한 확인은 서버에서 다시 합니다) */}
-      {member && (member.id === post.authorId || member.isAdmin) && (
+      {(member.id === post.authorId || member.isAdmin) && (
         <div className={styles.ownerActions}>
           {member.id === post.authorId && (
             <Link className={styles.ownerButton} href={`/posts/${post.id}/edit`}>
@@ -88,17 +91,11 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
           <li key={comment.id} className={styles.comment}>
             <Author {...comment.author} />
             <span>{comment.content}</span>
-            {member?.id === comment.authorId && <DeleteCommentButton commentId={comment.id} />}
+            {member.id === comment.authorId && <DeleteCommentButton commentId={comment.id} />}
           </li>
         ))}
       </ul>
-      {member ? (
-        <CommentForm postId={post.id} />
-      ) : (
-        <p className={commentStyles.hint}>
-          <Link href={`/login?next=/posts/${post.id}`}>로그인</Link>하면 댓글을 쓸 수 있어요.
-        </p>
-      )}
+      <CommentForm postId={post.id} />
     </article>
   );
 }
