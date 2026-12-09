@@ -6,6 +6,12 @@ import { extractImageUrls } from "./post-content";
 import { CONTENT_MAX, type AttachmentInput } from "./upload-rules";
 
 export const TITLE_MAX = 100;
+
+/**
+ * 게시판에 보이는 글의 조건입니다. 지워지지도(deleted_at), 관리자가 숨기지도(hidden_at) 않은 글만 해당합니다.
+ * 목록·상세·수정·댓글처럼 일반 화면이 글을 읽거나 고칠 때는 모두 이 조건을 겁니다.
+ */
+export const visiblePost = { deletedAt: null, hiddenAt: null } as const;
 export { CONTENT_MAX };
 
 const attachmentSelect = {
@@ -61,9 +67,9 @@ export async function createPostRecord(
 
 /** 상세 화면에 보여 줄 글을 조회합니다. 없으면 null입니다. */
 export async function getPostDetail(postId: number) {
-  // 지워진(soft delete) 글은 없는 글처럼 취급합니다.
+  // 지워지거나 숨긴 글은 없는 글처럼 취급합니다. (주소를 직접 입력해도 보이지 않습니다)
   const post = await getPrisma().post.findFirst({
-    where: { id: BigInt(postId), deletedAt: null },
+    where: { id: BigInt(postId), ...visiblePost },
     select: {
       id: true,
       memberId: true,
@@ -111,7 +117,7 @@ export async function getPostDetail(postId: number) {
  */
 export async function getPostForEdit(postId: number, memberId: number) {
   const post = await getPrisma().post.findFirst({
-    where: { id: BigInt(postId), deletedAt: null },
+    where: { id: BigInt(postId), ...visiblePost },
     select: {
       id: true,
       memberId: true,
@@ -153,7 +159,7 @@ export async function updateOwnPost(
   const prisma = getPrisma();
   return prisma.$transaction(async (tx) => {
     const before = await tx.post.findFirst({
-      where: { id: BigInt(postId), memberId: BigInt(memberId), deletedAt: null },
+      where: { id: BigInt(postId), memberId: BigInt(memberId), ...visiblePost },
       select: { id: true, content: true, attachments: { select: { id: true, url: true } } },
     });
     if (!before) return null;
@@ -194,7 +200,8 @@ export async function softDeletePost(postId: number, actor: { id: number; isAdmi
       where: {
         id: BigInt(postId),
         deletedAt: null,
-        ...(actor.isAdmin ? {} : { memberId: BigInt(actor.id) }),
+        // 작성자는 자기 글이라도 관리자가 숨긴 글은 지울 수 없습니다. (관리자는 숨긴 글도 지울 수 있습니다)
+        ...(actor.isAdmin ? {} : { memberId: BigInt(actor.id), hiddenAt: null }),
       },
       select: { id: true, content: true, attachments: { select: { url: true } } },
     });
@@ -212,6 +219,18 @@ export async function softDeletePost(postId: number, actor: { id: number; isAdmi
 }
 
 /**
+ * 관리자가 글을 숨기거나(hidden=true) 숨김을 풉니다(hidden=false). 지워진 글은 건드리지 않습니다.
+ * 이미 그 상태이거나 없는 글이면 false를 돌려줍니다. 파일은 그대로 두므로 숨김을 풀면 글이 그대로 돌아옵니다.
+ */
+export async function setPostHidden(postId: number, hidden: boolean) {
+  const { count } = await getPrisma().post.updateMany({
+    where: { id: BigInt(postId), deletedAt: null, hiddenAt: hidden ? null : { not: null } },
+    data: { hiddenAt: hidden ? new Date() : null },
+  });
+  return count > 0;
+}
+
+/**
  * 글을 삭제하고, 글에 쓰인 이미지·첨부파일을 DB 반영 직후 Blob에서도 지웁니다.
  * (Blob 삭제가 실패해도 글 삭제는 끝난 상태입니다) 삭제했으면 true입니다.
  */
@@ -224,6 +243,7 @@ export async function deletePostWithFiles(postId: number, actor: { id: number; i
 
 /**
  * 다른 글이 아직 쓰고 있는 파일 주소인지 확인합니다. (지우면 안 되는 파일을 걸러냅니다)
+ * 숨긴 글은 숨김을 풀면 돌아오므로 파일을 쓰고 있는 것으로 칩니다.
  * 지워진(soft delete) 글은 쓰고 있는 것으로 치지 않습니다. 그렇지 않으면 방금 지운 글의 파일이 영영 남습니다.
  */
 export async function filterUnreferencedUrls(urls: string[]) {

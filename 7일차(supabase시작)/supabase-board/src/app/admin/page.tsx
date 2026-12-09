@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminFilterForm } from "@/components/admin-filter-form";
+import { AdminPostActions } from "@/components/admin-post-actions";
 import { BoardPagination } from "@/components/board-pagination";
 import { getAdminMember, getAdminPosts } from "@/lib/admin";
 import { buildAdminHref, parseAdminQuery } from "@/lib/admin-query";
@@ -58,6 +59,7 @@ async function AdminPosts({ searchParams }: Pick<PageProps<"/admin">, "searchPar
                 <th>작성자</th>
                 <th>작성일</th>
                 <th>상태</th>
+                <th>관리</th>
               </tr>
             </thead>
             <tbody>
@@ -68,6 +70,9 @@ async function AdminPosts({ searchParams }: Pick<PageProps<"/admin">, "searchPar
                     {post.deletedAt ? (
                       // 지워진 글은 상세 화면이 없으므로 링크 없이 보여 줍니다.
                       <span className={styles.deletedTitle}>{post.title}</span>
+                    ) : post.hiddenAt ? (
+                      // 숨긴 글은 글 주소로도 열리지 않으므로 링크 없이 보여 줍니다.
+                      <span className={styles.hiddenTitle}>{post.title}</span>
                     ) : (
                       <Link className={styles.link} href={`/posts/${post.id}`}>
                         {post.title}
@@ -86,9 +91,17 @@ async function AdminPosts({ searchParams }: Pick<PageProps<"/admin">, "searchPar
                       <span className={`${styles.badge} ${styles.deleted}`} title={dateFormat.format(post.deletedAt)}>
                         삭제됨
                       </span>
+                    ) : post.hiddenAt ? (
+                      <span className={`${styles.badge} ${styles.hidden}`} title={dateFormat.format(post.hiddenAt)}>
+                        숨김
+                      </span>
                     ) : (
-                      <span className={`${styles.badge} ${styles.active}`}>보임</span>
+                      <span className={`${styles.badge} ${styles.active}`}>공개</span>
                     )}
+                  </td>
+                  <td>
+                    {/* 지워진 글은 되돌릴 수 없으므로 버튼이 없습니다. */}
+                    {!post.deletedAt && <AdminPostActions postId={post.id} hidden={post.hiddenAt !== null} />}
                   </td>
                 </tr>
               ))}

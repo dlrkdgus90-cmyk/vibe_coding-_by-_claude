@@ -23,7 +23,9 @@ export function forbiddenResponse() {
 function buildAdminWhere({ q, status }: Pick<AdminQuery, "q" | "status">) {
   const conditions: Prisma.Sql[] = [];
 
-  if (status === "active") conditions.push(Prisma.sql`p.deleted_at IS NULL`);
+  // 공개 중: 숨기지도 지우지도 않은 글 / 숨김: 관리자가 숨긴 글(지워진 글 제외) / 삭제됨: 지워진 글
+  if (status === "active") conditions.push(Prisma.sql`p.deleted_at IS NULL AND p.hidden_at IS NULL`);
+  if (status === "hidden") conditions.push(Prisma.sql`p.deleted_at IS NULL AND p.hidden_at IS NOT NULL`);
   if (status === "deleted") conditions.push(Prisma.sql`p.deleted_at IS NOT NULL`);
 
   if (q) {
@@ -43,12 +45,13 @@ type AdminPostRow = {
   category: string;
   created_at: Date;
   deleted_at: Date | null;
+  hidden_at: Date | null;
   author_id: bigint;
   author_nickname: string;
 };
 
 /**
- * 관리자 글 목록을 조회합니다. 지워진(숨김) 글도 status 조건에 따라 포함됩니다.
+ * 관리자 글 목록을 조회합니다. 숨긴 글과 지워진 글도 status 조건에 따라 포함됩니다.
  * 주소에 마지막 페이지보다 큰 번호가 있으면 마지막 페이지를 돌려줍니다.
  */
 export async function getAdminPosts(query: AdminQuery) {
@@ -57,7 +60,7 @@ export async function getAdminPosts(query: AdminQuery) {
 
   const fetchPosts = (page: number) =>
     prisma.$queryRaw<AdminPostRow[]>`
-      SELECT p.id, p.title, p.category, p.created_at, p.deleted_at,
+      SELECT p.id, p.title, p.category, p.created_at, p.deleted_at, p.hidden_at,
              m.id AS author_id, m.nickname AS author_nickname
       FROM public.posts p
       JOIN public.members m ON m.id = p.member_id
@@ -94,6 +97,7 @@ export async function getAdminPosts(query: AdminQuery) {
       authorNickname: post.author_nickname,
       createdAt: post.created_at,
       deletedAt: post.deleted_at,
+      hiddenAt: post.hidden_at,
     })),
   };
 }

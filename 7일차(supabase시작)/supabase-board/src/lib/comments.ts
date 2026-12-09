@@ -1,5 +1,6 @@
 import "server-only";
 import { getPrisma } from "./prisma";
+import { visiblePost } from "./posts";
 
 export const COMMENT_MAX = 500;
 
@@ -18,7 +19,7 @@ export function parseCommentInput(formData: FormData) {
 export async function createCommentRecord(postId: number, memberId: number, content: string) {
   const prisma = getPrisma();
   const post = await prisma.post.findFirst({
-    where: { id: BigInt(postId), deletedAt: null },
+    where: { id: BigInt(postId), ...visiblePost },
     select: { id: true },
   });
   if (!post) return false;
@@ -32,7 +33,7 @@ export async function createCommentRecord(postId: number, memberId: number, cont
 /** 본인 댓글일 때만 삭제합니다. (작성자 조건을 같이 걸어서, 남의 댓글은 0건 삭제됩니다) */
 export async function deleteOwnComment(commentId: number, memberId: number) {
   const { count } = await getPrisma().comment.deleteMany({
-    where: { id: BigInt(commentId), memberId: BigInt(memberId), post: { deletedAt: null } },
+    where: { id: BigInt(commentId), memberId: BigInt(memberId), post: visiblePost },
   });
   return count > 0;
 }

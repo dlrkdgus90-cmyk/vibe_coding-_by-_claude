@@ -69,6 +69,11 @@
   text-decoration: line-through;
 }
 
+.hiddenTitle {
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .badge {
   padding: 0.05rem 0.45rem;
   border: 1px solid currentColor;
@@ -82,6 +87,10 @@
 
 .deleted {
   color: #c0392b;
+}
+
+.hidden {
+  color: #b9770e;
 }
 
 .empty {

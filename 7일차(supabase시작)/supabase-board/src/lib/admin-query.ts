@@ -5,8 +5,9 @@ import { QUERY_MAX, first, toInt } from "./board-query";
 
 export const ADMIN_STATUSES = [
   { value: "all", label: "전체" },
-  { value: "active", label: "보이는 글" },
-  { value: "deleted", label: "삭제된(숨김) 글" },
+  { value: "active", label: "공개 중" },
+  { value: "hidden", label: "숨김" },
+  { value: "deleted", label: "삭제됨" },
 ] as const;
 export type AdminStatus = (typeof ADMIN_STATUSES)[number]["value"];
 
