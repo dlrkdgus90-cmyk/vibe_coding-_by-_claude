@@ -9,7 +9,7 @@ import { createCommentRecord, deleteOwnComment, parseCommentInput } from "@/lib/
 import { extractImageUrls } from "@/lib/post-content";
 import {
   createPostRecord,
-  deleteOwnPost,
+  deletePostWithFiles,
   filterUnreferencedUrls,
   parsePostId,
   parsePostInput,
@@ -90,10 +90,8 @@ export async function deletePost(postId: number) {
   const member = await getCurrentMember();
   if (!member) redirect("/login");
 
-  // 작성자 조건을 함께 걸어 지우므로, 남의 글은 지워지지 않습니다.
-  const result = id ? await deleteOwnPost(id, member.id) : null;
-  // 글에 쓰인 이미지와 첨부파일도 Blob에서 지웁니다. (실패해도 글 삭제는 끝난 상태입니다)
-  if (result) await deleteBlobs(await filterUnreferencedUrls(result.removedUrls));
+  // 작성자 본인이거나 관리자일 때만 지워집니다. 글에 쓰인 이미지와 첨부파일도 Blob에서 함께 지웁니다.
+  if (id) await deletePostWithFiles(id, member);
 
   revalidatePath("/");
   if (id) revalidatePath(`/posts/${id}`);

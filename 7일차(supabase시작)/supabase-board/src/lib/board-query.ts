@@ -35,11 +35,11 @@ export type BoardQuery = {
 
 type RawParams = Record<string, string | string[] | undefined>;
 
-function first(value: string | string[] | undefined) {
+export function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function toInt(value: string | undefined) {
+export function toInt(value: string | undefined) {
   if (value === undefined || !/^\d+$/.test(value.trim())) return undefined;
   return Number(value.trim());
 }

@@ -23,6 +23,11 @@ export async function UserMenu() {
   return (
     <nav className={styles.menu}>
       <span className={styles.nickname}>{`${member.nickname}님`}</span>
+      {member.isAdmin && (
+        <Link className={styles.menuLink} href="/admin">
+          관리자
+        </Link>
+      )}
       <Link className={styles.primary} href="/posts/new">
         글쓰기
       </Link>

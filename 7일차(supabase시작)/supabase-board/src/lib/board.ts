@@ -11,7 +11,8 @@ import { getPrisma } from "./prisma";
  * 값은 모두 `Prisma.sql`로 바인딩되므로 SQL 주입은 일어나지 않습니다.
  */
 function buildWhere({ q, field, category }: BoardQuery) {
-  const conditions: Prisma.Sql[] = [];
+  // 지워진(soft delete) 글은 게시판에 나오지 않습니다.
+  const conditions: Prisma.Sql[] = [Prisma.sql`deleted_at IS NULL`];
 
   if (category) conditions.push(Prisma.sql`category = ${category}`);
 
@@ -24,9 +25,7 @@ function buildWhere({ q, field, category }: BoardQuery) {
     else conditions.push(Prisma.sql`(${inTitle} OR ${inContent})`);
   }
 
-  return conditions.length > 0
-    ? Prisma.sql`WHERE ${Prisma.join(conditions, " AND ")}`
-    : Prisma.empty;
+  return Prisma.sql`WHERE ${Prisma.join(conditions, " AND ")}`;
 }
 
 /** 마지막에 id를 붙여, 페이지를 넘겨도 같은 순서가 유지되게 합니다. */
@@ -62,7 +61,7 @@ export async function getBoard(query: BoardQuery) {
   const [rows, countRows, commentCount] = await Promise.all([
     fetchPosts(query.page),
     prisma.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM public.posts ${where}`,
-    prisma.comment.count(),
+    prisma.comment.count({ where: { post: { deletedAt: null } } }),
   ]);
 
   const total = countRows[0]?.total ?? 0;

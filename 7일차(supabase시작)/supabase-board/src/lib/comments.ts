@@ -17,8 +17,8 @@ export function parseCommentInput(formData: FormData) {
 /** 댓글을 저장합니다. 글이 이미 삭제되었으면 false를 돌려줍니다. */
 export async function createCommentRecord(postId: number, memberId: number, content: string) {
   const prisma = getPrisma();
-  const post = await prisma.post.findUnique({
-    where: { id: BigInt(postId) },
+  const post = await prisma.post.findFirst({
+    where: { id: BigInt(postId), deletedAt: null },
     select: { id: true },
   });
   if (!post) return false;
@@ -32,7 +32,7 @@ export async function createCommentRecord(postId: number, memberId: number, cont
 /** 본인 댓글일 때만 삭제합니다. (작성자 조건을 같이 걸어서, 남의 댓글은 0건 삭제됩니다) */
 export async function deleteOwnComment(commentId: number, memberId: number) {
   const { count } = await getPrisma().comment.deleteMany({
-    where: { id: BigInt(commentId), memberId: BigInt(memberId) },
+    where: { id: BigInt(commentId), memberId: BigInt(memberId), post: { deletedAt: null } },
   });
   return count > 0;
 }

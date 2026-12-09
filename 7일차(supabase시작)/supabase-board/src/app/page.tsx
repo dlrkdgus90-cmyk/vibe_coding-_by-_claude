@@ -79,7 +79,13 @@ async function Board({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           ))}
         </ul>
       )}
-      {totalPages > 1 && <BoardPagination query={query} page={page} totalPages={totalPages} />}
+      {totalPages > 1 && (
+        <BoardPagination
+          page={page}
+          totalPages={totalPages}
+          hrefOf={(n) => buildBoardHref({ ...query, page: n })}
+        />
+      )}
       {/* 검색창은 목록 아래에 둡니다. 주소의 조건이 바뀔 때마다 입력칸이 주소의 값으로 새로 채워지도록 key를 줍니다. ("조건 초기화" 포함) */}
       <BoardSearchForm key={buildBoardHref({ ...query, page: 1 })} query={query} />
     </>

@@ -9,7 +9,7 @@ export function DeletePostButton({ postId, className }: { postId: number; classN
     <form
       action={deletePost.bind(null, postId)}
       onSubmit={(event) => {
-        if (!confirm("이 글을 삭제할까요? 달린 댓글도 함께 삭제되며 되돌릴 수 없습니다.")) {
+        if (!confirm("이 글을 삭제할까요? 달린 댓글과 첨부파일도 함께 삭제되며 되돌릴 수 없습니다.")) {
           event.preventDefault();
         }
       }}

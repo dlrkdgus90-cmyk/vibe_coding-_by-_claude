@@ -1,4 +1,5 @@
 import "server-only";
+import { deleteBlobs } from "./blob";
 import { getPrisma } from "./prisma";
 import { DEFAULT_CATEGORY, parseCategory, type Category } from "./board-query";
 import { extractImageUrls } from "./post-content";
@@ -60,8 +61,9 @@ export async function createPostRecord(
 
 /** 상세 화면에 보여 줄 글을 조회합니다. 없으면 null입니다. */
 export async function getPostDetail(postId: number) {
-  const post = await getPrisma().post.findUnique({
-    where: { id: BigInt(postId) },
+  // 지워진(soft delete) 글은 없는 글처럼 취급합니다.
+  const post = await getPrisma().post.findFirst({
+    where: { id: BigInt(postId), deletedAt: null },
     select: {
       id: true,
       memberId: true,
@@ -108,8 +110,8 @@ export async function getPostDetail(postId: number) {
  * 없는 글이면 "not_found", 다른 사람 글이면 "forbidden"을 돌려줍니다.
  */
 export async function getPostForEdit(postId: number, memberId: number) {
-  const post = await getPrisma().post.findUnique({
-    where: { id: BigInt(postId) },
+  const post = await getPrisma().post.findFirst({
+    where: { id: BigInt(postId), deletedAt: null },
     select: {
       id: true,
       memberId: true,
@@ -151,7 +153,7 @@ export async function updateOwnPost(
   const prisma = getPrisma();
   return prisma.$transaction(async (tx) => {
     const before = await tx.post.findFirst({
-      where: { id: BigInt(postId), memberId: BigInt(memberId) },
+      where: { id: BigInt(postId), memberId: BigInt(memberId), deletedAt: null },
       select: { id: true, content: true, attachments: { select: { id: true, url: true } } },
     });
     if (!before) return null;
@@ -181,31 +183,59 @@ export async function updateOwnPost(
 }
 
 /**
- * 본인 글일 때만 삭제합니다. 댓글·첨부파일 정보는 DB 설정(ON DELETE CASCADE)으로 함께 지워집니다.
+ * 글을 삭제합니다. (Soft Delete: 행은 남기고 deleted_at만 채웁니다)
+ * 작성자 본인이거나 관리자일 때만 삭제되고, 이미 지워진 글은 다시 지우지 않습니다.
  * 삭제했으면 Blob에서 지울 파일 주소들을 돌려주고, 아니면 null입니다.
  */
-export async function deleteOwnPost(postId: number, memberId: number) {
+export async function softDeletePost(postId: number, actor: { id: number; isAdmin: boolean }) {
   const prisma = getPrisma();
   return prisma.$transaction(async (tx) => {
     const post = await tx.post.findFirst({
-      where: { id: BigInt(postId), memberId: BigInt(memberId) },
+      where: {
+        id: BigInt(postId),
+        deletedAt: null,
+        ...(actor.isAdmin ? {} : { memberId: BigInt(actor.id) }),
+      },
       select: { id: true, content: true, attachments: { select: { url: true } } },
     });
     if (!post) return null;
 
-    await tx.post.delete({ where: { id: post.id } });
+    // 동시에 두 번 지우려 해도 한 번만 성공하도록, 아직 지워지지 않은 글만 갱신합니다.
+    const { count } = await tx.post.updateMany({
+      where: { id: post.id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (count === 0) return null;
+
     return { removedUrls: [...extractImageUrls(post.content), ...post.attachments.map((a) => a.url)] };
   });
 }
 
-/** 다른 글이 아직 쓰고 있는 파일 주소인지 확인합니다. (지우면 안 되는 파일을 걸러냅니다) */
+/**
+ * 글을 삭제하고, 글에 쓰인 이미지·첨부파일을 DB 반영 직후 Blob에서도 지웁니다.
+ * (Blob 삭제가 실패해도 글 삭제는 끝난 상태입니다) 삭제했으면 true입니다.
+ */
+export async function deletePostWithFiles(postId: number, actor: { id: number; isAdmin: boolean }) {
+  const result = await softDeletePost(postId, actor);
+  if (!result) return false;
+  await deleteBlobs(await filterUnreferencedUrls(result.removedUrls));
+  return true;
+}
+
+/**
+ * 다른 글이 아직 쓰고 있는 파일 주소인지 확인합니다. (지우면 안 되는 파일을 걸러냅니다)
+ * 지워진(soft delete) 글은 쓰고 있는 것으로 치지 않습니다. 그렇지 않으면 방금 지운 글의 파일이 영영 남습니다.
+ */
 export async function filterUnreferencedUrls(urls: string[]) {
   if (urls.length === 0) return [];
   const prisma = getPrisma();
   const [attached, inContent] = await Promise.all([
-    prisma.postAttachment.findMany({ where: { url: { in: urls } }, select: { url: true } }),
+    prisma.postAttachment.findMany({
+      where: { url: { in: urls }, post: { deletedAt: null } },
+      select: { url: true },
+    }),
     prisma.post.findMany({
-      where: { OR: urls.map((url) => ({ content: { contains: url } })) },
+      where: { deletedAt: null, OR: urls.map((url) => ({ content: { contains: url } })) },
       select: { content: true },
     }),
   ]);

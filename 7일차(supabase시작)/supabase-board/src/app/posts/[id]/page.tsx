@@ -70,12 +70,14 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
         </section>
       )}
 
-      {/* 본인 글에만 수정·삭제 버튼을 보여 줍니다. (실제 권한 확인은 서버에서 다시 합니다) */}
-      {member?.id === post.authorId && (
+      {/* 수정은 본인 글에만, 삭제는 본인 글이거나 관리자일 때 버튼을 보여 줍니다. (실제 권한 확인은 서버에서 다시 합니다) */}
+      {member && (member.id === post.authorId || member.isAdmin) && (
         <div className={styles.ownerActions}>
-          <Link className={styles.ownerButton} href={`/posts/${post.id}/edit`}>
-            수정
-          </Link>
+          {member.id === post.authorId && (
+            <Link className={styles.ownerButton} href={`/posts/${post.id}/edit`}>
+              수정
+            </Link>
+          )}
           <DeletePostButton postId={post.id} className={styles.ownerButton} />
         </div>
       )}

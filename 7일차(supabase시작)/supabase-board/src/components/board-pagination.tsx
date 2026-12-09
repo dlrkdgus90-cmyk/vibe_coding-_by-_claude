@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { buildBoardHref, type BoardQuery } from "@/lib/board-query";
 import styles from "./board-pagination.module.css";
 
 /** 맨 앞·맨 뒤와 현재 페이지 앞뒤 2쪽을 보여 주고, 빠진 구간은 "…"로 표시합니다. */
@@ -19,18 +18,16 @@ function pageItems(page: number, totalPages: number) {
   return items;
 }
 
-/** 이전·다음과 페이지 번호입니다. 모든 링크가 현재 검색 조건을 그대로 유지합니다. */
+/** 이전·다음과 페이지 번호입니다. hrefOf가 만든 링크가 현재 검색 조건을 그대로 유지합니다. */
 export function BoardPagination({
-  query,
   page,
   totalPages,
+  hrefOf,
 }: {
-  query: BoardQuery;
   page: number;
   totalPages: number;
+  hrefOf: (page: number) => string;
 }) {
-  const hrefOf = (n: number) => buildBoardHref({ ...query, page: n });
-
   return (
     <nav className={styles.nav} aria-label="페이지 이동">
       {page > 1 ? (
