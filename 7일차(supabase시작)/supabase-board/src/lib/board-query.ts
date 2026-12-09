@@ -20,9 +20,8 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number]["value"];
 
 export const QUERY_MAX = 100;
-export const PAGE_SIZE_DEFAULT = 10;
-export const PAGE_SIZE_MAX = 50;
-export const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
+/** 한 페이지에는 항상 이 개수만큼 보여 줍니다. (주소나 화면에서 바꿀 수 없습니다) */
+export const PAGE_SIZE = 10;
 /** skip 값이 DB 정수 범위를 넘지 않도록 페이지 번호에 거는 상한입니다. */
 const PAGE_MAX = 1_000_000;
 
@@ -32,7 +31,6 @@ export type BoardQuery = {
   category: Category | undefined;
   sort: Sort;
   page: number;
-  pageSize: number;
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -54,14 +52,11 @@ export function parseBoardQuery(raw: RawParams): BoardQuery {
   const category = CATEGORIES.find((c) => c === first(raw.category));
   const sort = SORTS.find((s) => s.value === first(raw.sort))?.value ?? "latest";
 
-  // 정수가 아니거나 0 이하이면 기본값(페이지 1, 개수 10), 너무 크면 상한으로 맞춥니다.
+  // 정수가 아니거나 0 이하이면 1페이지, 너무 크면 상한으로 맞춥니다.
   const pageNumber = toInt(first(raw.page));
   const page = pageNumber && pageNumber >= 1 ? Math.min(pageNumber, PAGE_MAX) : 1;
-  const sizeNumber = toInt(first(raw.page_size));
-  const pageSize =
-    sizeNumber && sizeNumber >= 1 ? Math.min(sizeNumber, PAGE_SIZE_MAX) : PAGE_SIZE_DEFAULT;
 
-  return { q, field, category, sort, page, pageSize };
+  return { q, field, category, sort, page };
 }
 
 /** 글쓰기 폼에서 받은 카테고리 값을 검사합니다. 올바르지 않으면 undefined입니다. */
@@ -83,7 +78,6 @@ export function buildBoardHref(query: BoardQuery) {
   }
   if (query.category) params.set("category", query.category);
   if (query.sort !== "latest") params.set("sort", query.sort);
-  if (query.pageSize !== PAGE_SIZE_DEFAULT) params.set("page_size", String(query.pageSize));
   if (query.page > 1) params.set("page", String(query.page));
 
   const search = params.toString();

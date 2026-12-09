@@ -1,7 +1,6 @@
 import { searchBoard } from "@/app/search-actions";
 import {
   CATEGORIES,
-  PAGE_SIZE_OPTIONS,
   QUERY_MAX,
   SEARCH_FIELDS,
   SORTS,
@@ -14,9 +13,6 @@ import styles from "./board-search-form.module.css";
  * (조회는 searchBoard가 조건을 주소로 바꿔 이동하는 방식입니다)
  */
 export function BoardSearchForm({ query }: { query: BoardQuery }) {
-  // 주소에 직접 적은 page_size(예: 15)가 목록에 없어도 그대로 보이게 합니다.
-  const pageSizes = [...new Set([...PAGE_SIZE_OPTIONS, query.pageSize])].sort((a, b) => a - b);
-
   return (
     <form action={searchBoard} className={styles.form} role="search">
       <div className={styles.row}>
@@ -58,16 +54,6 @@ export function BoardSearchForm({ query }: { query: BoardQuery }) {
             {SORTS.map((sort) => (
               <option key={sort.value} value={sort.value}>
                 {sort.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.label}>
-          페이지당
-          <select className={styles.control} name="page_size" defaultValue={String(query.pageSize)}>
-            {pageSizes.map((size) => (
-              <option key={size} value={size}>
-                {size}개
               </option>
             ))}
           </select>

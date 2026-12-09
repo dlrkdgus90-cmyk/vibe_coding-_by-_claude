@@ -49,8 +49,6 @@ async function Board({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
 
   return (
     <>
-      {/* 주소의 조건이 바뀔 때마다 입력칸이 주소의 값으로 새로 채워지도록 key를 줍니다. ("조건 초기화" 포함) */}
-      <BoardSearchForm key={buildBoardHref({ ...query, page: 1 })} query={query} />
       <p className={styles.summary}>
         {filtered ? `검색 결과 ${total}개` : `게시물 ${total}개 · 댓글 ${commentCount}개`}
         {totalPages > 1 && ` · ${page}/${totalPages} 페이지`}
@@ -82,6 +80,8 @@ async function Board({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
         </ul>
       )}
       {totalPages > 1 && <BoardPagination query={query} page={page} totalPages={totalPages} />}
+      {/* 검색창은 목록 아래에 둡니다. 주소의 조건이 바뀔 때마다 입력칸이 주소의 값으로 새로 채워지도록 key를 줍니다. ("조건 초기화" 포함) */}
+      <BoardSearchForm key={buildBoardHref({ ...query, page: 1 })} query={query} />
     </>
   );
 }

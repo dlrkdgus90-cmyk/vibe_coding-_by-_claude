@@ -18,7 +18,6 @@ export async function searchBoard(formData: FormData) {
     field: text(formData, "field"),
     category: text(formData, "category"),
     sort: text(formData, "sort"),
-    page_size: text(formData, "page_size"),
   });
   redirect(buildBoardHref(query));
 }

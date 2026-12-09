@@ -1,6 +1,6 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
-import type { BoardQuery, Sort } from "./board-query";
+import { PAGE_SIZE, type BoardQuery, type Sort } from "./board-query";
 import { getPrisma } from "./prisma";
 
 /**
@@ -56,7 +56,7 @@ export async function getBoard(query: BoardQuery) {
       SELECT id, title FROM public.posts
       ${where}
       ${orderBy}
-      LIMIT ${query.pageSize} OFFSET ${(page - 1) * query.pageSize}
+      LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}
     `;
 
   const [rows, countRows, commentCount] = await Promise.all([
@@ -66,7 +66,7 @@ export async function getBoard(query: BoardQuery) {
   ]);
 
   const total = countRows[0]?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / query.pageSize));
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // 주소에 마지막 페이지보다 큰 번호가 있으면 마지막 페이지를 보여 줍니다.
   const page = Math.min(query.page, totalPages);
   const posts = page === query.page ? rows : await fetchPosts(page);
