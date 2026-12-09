@@ -141,6 +141,39 @@
   color: var(--muted);
 }
 
+/* 결과가 없을 때 보여 주는 안내 */
+.emptyBox {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 2rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-weight: 600;
+}
+
+.emptyDetail {
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.resetButton {
+  margin-top: 0.25rem;
+  padding: 0.4rem 1rem;
+  color: var(--surface);
+  background: var(--accent);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* ---------- 상세 화면 ---------- */
 
 .backLink {

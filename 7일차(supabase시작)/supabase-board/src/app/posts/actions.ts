@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { deleteBlobs, parseAttachments, parseUploadedUrls } from "@/lib/blob";
+import type { Category } from "@/lib/board-query";
 import { createCommentRecord, deleteOwnComment, parseCommentInput } from "@/lib/comments";
 import { extractImageUrls } from "@/lib/post-content";
 import {
@@ -15,13 +16,13 @@ import {
   updateOwnPost,
 } from "@/lib/posts";
 
-export type PostFormState = { error?: string; title?: string } | undefined;
+export type PostFormState = { error?: string; title?: string; category?: Category } | undefined;
 
-/** 폼 값(제목·본문·첨부파일)을 한 번에 검사합니다. */
+/** 폼 값(카테고리·제목·본문·첨부파일)을 한 번에 검사합니다. */
 function readPostForm(formData: FormData) {
-  const { title, content, error } = parsePostInput(formData);
+  const { category, title, content, error } = parsePostInput(formData);
   const { attachments, error: attachmentError } = parseAttachments(formData.get("attachments"));
-  return { title, content, attachments, error: error ?? attachmentError };
+  return { category, title, content, attachments, error: error ?? attachmentError };
 }
 
 /**
@@ -42,10 +43,10 @@ export async function createPost(
   const member = await getCurrentMember();
   if (!member) redirect("/login?next=/posts/new");
 
-  const { title, content, attachments, error } = readPostForm(formData);
-  if (error) return { error, title };
+  const { category, title, content, attachments, error } = readPostForm(formData);
+  if (error) return { error, title, category };
 
-  const id = await createPostRecord(member.id, title, content, attachments);
+  const id = await createPostRecord(member.id, category, title, content, attachments);
   await discardUnusedUploads(formData, content, attachments.map((a) => a.url));
 
   revalidatePath("/");
@@ -63,12 +64,16 @@ export async function updatePost(
   const member = await getCurrentMember();
   if (!member) redirect(`/login?next=/posts/${id}/edit`);
 
-  const { title, content, attachments, error } = readPostForm(formData);
-  if (error) return { error, title };
+  const { category, title, content, attachments, error } = readPostForm(formData);
+  if (error) return { error, title, category };
 
-  const result = await updateOwnPost(id, member.id, title, content, attachments);
+  const result = await updateOwnPost(id, member.id, category, title, content, attachments);
   if (!result) {
-    return { error: "본인이 쓴 글만 수정할 수 있습니다. (글이 이미 삭제되었을 수도 있어요)", title };
+    return {
+      error: "본인이 쓴 글만 수정할 수 있습니다. (글이 이미 삭제되었을 수도 있어요)",
+      title,
+      category,
+    };
   }
 
   // 본문에서 빠진 이미지와 지운 첨부파일을 Blob에서도 지웁니다. (실패해도 수정은 끝난 상태입니다)

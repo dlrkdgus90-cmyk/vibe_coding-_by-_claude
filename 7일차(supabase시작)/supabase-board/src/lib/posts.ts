@@ -1,5 +1,6 @@
 import "server-only";
 import { getPrisma } from "./prisma";
+import { DEFAULT_CATEGORY, parseCategory, type Category } from "./board-query";
 import { extractImageUrls } from "./post-content";
 import { CONTENT_MAX, type AttachmentInput } from "./upload-rules";
 
@@ -15,8 +16,10 @@ const attachmentSelect = {
   size: true,
 } as const;
 
-/** 폼에서 받은 제목·내용을 검사합니다. 문제가 있으면 error에 이유를 담습니다. */
+/** 폼에서 받은 카테고리·제목·내용을 검사합니다. 문제가 있으면 error에 이유를 담습니다. */
 export function parsePostInput(formData: FormData) {
+  const rawCategory = String(formData.get("category") ?? "");
+  const category = parseCategory(rawCategory);
   const title = String(formData.get("title") ?? "").trim();
   // 윈도우 줄바꿈(\r\n)과 옛 맥 줄바꿈(\r)을 \n으로 통일한 뒤, 끝의 빈 줄을 정리합니다.
   const content = String(formData.get("content") ?? "")
@@ -25,16 +28,19 @@ export function parsePostInput(formData: FormData) {
     .replace(/^\n+|\n+$/g, "");
 
   let error: string | undefined;
-  if (!title || !content.trim()) error = "제목과 내용을 모두 입력해 주세요.";
+  if (!category) error = "카테고리를 선택해 주세요.";
+  else if (!title || !content.trim()) error = "제목과 내용을 모두 입력해 주세요.";
   else if (title.length > TITLE_MAX) error = `제목은 ${TITLE_MAX}자 이하로 써 주세요.`;
   else if (content.length > CONTENT_MAX) error = `내용은 ${CONTENT_MAX}자 이하로 써 주세요.`;
 
-  return { title, content, error };
+  // 검사에 실패해도 폼에 고른 값을 되돌려 줄 수 있게, 올바르지 않은 값은 기본값으로 채웁니다.
+  return { category: category ?? DEFAULT_CATEGORY, title, content, error };
 }
 
 /** 글과 첨부파일을 함께 저장하고 새 글 번호를 돌려줍니다. */
 export async function createPostRecord(
   memberId: number,
+  category: Category,
   title: string,
   content: string,
   attachments: AttachmentInput[],
@@ -42,6 +48,7 @@ export async function createPostRecord(
   const post = await getPrisma().post.create({
     data: {
       memberId: BigInt(memberId),
+      category,
       title,
       content,
       attachments: { create: attachments },
@@ -106,6 +113,7 @@ export async function getPostForEdit(postId: number, memberId: number) {
     select: {
       id: true,
       memberId: true,
+      category: true,
       title: true,
       content: true,
       attachments: { orderBy: { id: "asc" }, select: attachmentSelect },
@@ -119,6 +127,7 @@ export async function getPostForEdit(postId: number, memberId: number) {
     status: "ok" as const,
     post: {
       id: Number(post.id),
+      category: parseCategory(post.category) ?? DEFAULT_CATEGORY,
       title: post.title,
       content: post.content,
       attachments: post.attachments.map(toAttachment),
@@ -134,6 +143,7 @@ export async function getPostForEdit(postId: number, memberId: number) {
 export async function updateOwnPost(
   postId: number,
   memberId: number,
+  category: Category,
   title: string,
   content: string,
   attachments: AttachmentInput[],
@@ -153,6 +163,7 @@ export async function updateOwnPost(
     await tx.post.update({
       where: { id: before.id },
       data: {
+        category,
         title,
         content,
         updatedAt: new Date(),

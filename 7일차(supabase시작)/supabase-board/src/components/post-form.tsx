@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { PostFormState } from "@/app/posts/actions";
+import { CATEGORIES, DEFAULT_CATEGORY, type Category } from "@/lib/board-query";
 import type { AttachmentInput } from "@/lib/upload-rules";
 import styles from "./form.module.css";
 import { PostEditor } from "./post-editor";
@@ -10,7 +11,12 @@ import { PostEditor } from "./post-editor";
 type Props = {
   action: (prev: PostFormState, formData: FormData) => Promise<PostFormState>;
   submitLabel: string;
-  initial?: { title: string; content: string; attachments: AttachmentInput[] };
+  initial?: {
+    category: Category;
+    title: string;
+    content: string;
+    attachments: AttachmentInput[];
+  };
   cancelHref?: string;
 };
 
@@ -26,6 +32,20 @@ export function PostForm({ action, submitLabel, initial, cancelHref = "/" }: Pro
           {state.error}
         </p>
       )}
+      <label className={styles.field}>
+        카테고리
+        <select
+          className={styles.input}
+          name="category"
+          defaultValue={state?.category ?? initial?.category ?? DEFAULT_CATEGORY}
+        >
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className={styles.field}>
         제목
         <input

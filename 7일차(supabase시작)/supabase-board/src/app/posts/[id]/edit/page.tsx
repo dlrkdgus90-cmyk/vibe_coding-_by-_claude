@@ -51,6 +51,7 @@ async function EditPostSection({ params }: Pick<PageProps<"/posts/[id]/edit">, "
       action={updatePost.bind(null, result.post.id)}
       submitLabel="수정 완료"
       initial={{
+        category: result.post.category,
         title: result.post.title,
         content: result.post.content,
         attachments: result.post.attachments.map(({ url, pathname, name, contentType, size }) => ({

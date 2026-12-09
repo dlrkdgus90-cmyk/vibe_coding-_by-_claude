@@ -27,6 +27,8 @@ model Post {
   memberId  BigInt   @map("member_id")
   title     String
   content   String
+  /// DB의 CHECK 제약으로 '자유' 또는 '등반'만 허용됩니다. (prisma/add-post-category.sql)
+  category  String   @default("자유")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
@@ -35,6 +37,7 @@ model Post {
   attachments PostAttachment[]
 
   @@index([memberId])
+  @@index([category, id(sort: Desc)])
   @@map("posts")
 }
 
