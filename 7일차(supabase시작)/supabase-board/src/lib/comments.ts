@@ -30,10 +30,17 @@ export async function createCommentRecord(postId: number, memberId: number, cont
   return true;
 }
 
-/** 본인 댓글일 때만 삭제합니다. (작성자 조건을 같이 걸어서, 남의 댓글은 0건 삭제됩니다) */
-export async function deleteOwnComment(commentId: number, memberId: number) {
+/**
+ * 본인 댓글이거나 관리자일 때만 삭제합니다.
+ * 관리자가 아니면 작성자 조건을 같이 걸어서, 남의 댓글은 0건 삭제됩니다.
+ */
+export async function deleteCommentRecord(commentId: number, actor: { id: number; isAdmin: boolean }) {
   const { count } = await getPrisma().comment.deleteMany({
-    where: { id: BigInt(commentId), memberId: BigInt(memberId), post: visiblePost },
+    where: {
+      id: BigInt(commentId),
+      post: visiblePost,
+      ...(actor.isAdmin ? {} : { memberId: BigInt(actor.id) }),
+    },
   });
   return count > 0;
 }

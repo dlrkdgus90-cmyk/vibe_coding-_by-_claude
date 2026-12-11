@@ -91,7 +91,10 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
           <li key={comment.id} className={styles.comment}>
             <Author {...comment.author} />
             <span>{comment.content}</span>
-            {member.id === comment.authorId && <DeleteCommentButton commentId={comment.id} />}
+            {/* 댓글 삭제 버튼도 본인 댓글이거나 관리자일 때 보여 줍니다. (실제 권한 확인은 서버에서 다시 합니다) */}
+            {(member.id === comment.authorId || member.isAdmin) && (
+              <DeleteCommentButton commentId={comment.id} />
+            )}
           </li>
         ))}
       </ul>

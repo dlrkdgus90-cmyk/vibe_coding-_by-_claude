@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { deleteBlobs, parseAttachments, parseUploadedUrls } from "@/lib/blob";
 import type { Category } from "@/lib/board-query";
-import { createCommentRecord, deleteOwnComment, parseCommentInput } from "@/lib/comments";
+import { createCommentRecord, deleteCommentRecord, parseCommentInput } from "@/lib/comments";
 import { extractImageUrls } from "@/lib/post-content";
 import {
   createPostRecord,
@@ -133,8 +133,8 @@ export async function deleteComment(commentId: number) {
   const member = await getCurrentMember();
   if (!member) redirect("/login");
 
-  // 작성자 조건을 함께 걸어 지우므로, 남의 댓글은 지워지지 않습니다.
-  if (id) await deleteOwnComment(id, member.id);
+  // 작성자 본인이거나 관리자일 때만 지워집니다. (관리자인지는 서버에서 DB의 role로 다시 확인한 값입니다)
+  if (id) await deleteCommentRecord(id, member);
 
   revalidatePath("/");
   revalidatePath("/posts/[id]", "page");

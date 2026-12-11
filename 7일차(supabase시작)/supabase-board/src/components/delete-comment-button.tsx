@@ -4,7 +4,7 @@ import { useFormStatus } from "react-dom";
 import { deleteComment } from "@/app/posts/actions";
 import styles from "./comment.module.css";
 
-/** 내 댓글 옆에 붙는 삭제 버튼입니다. 지우기 전에 한 번 더 묻습니다. */
+/** 내 댓글(관리자는 모든 댓글) 옆에 붙는 삭제 버튼입니다. 지우기 전에 한 번 더 묻습니다. */
 export function DeleteCommentButton({ commentId }: { commentId: number }) {
   return (
     <form
