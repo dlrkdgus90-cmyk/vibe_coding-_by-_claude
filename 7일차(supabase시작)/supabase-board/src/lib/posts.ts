@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { deleteBlobs } from "./blob";
 import { getPrisma } from "./prisma";
 import { DEFAULT_CATEGORY, parseCategory, type Category } from "./board-query";
@@ -221,13 +222,35 @@ export async function softDeletePost(postId: number, actor: { id: number; isAdmi
 /**
  * 관리자가 글을 숨기거나(hidden=true) 숨김을 풉니다(hidden=false). 지워진 글은 건드리지 않습니다.
  * 이미 그 상태이거나 없는 글이면 false를 돌려줍니다. 파일은 그대로 두므로 숨김을 풀면 글이 그대로 돌아옵니다.
+ *
+ * 실제로 상태가 바뀌었을 때만 같은 트랜잭션에서 숨김 기록(post_hide_events)을 한 줄 남깁니다.
+ * 신고를 처리하며 숨길 때는 reportId로 어떤 신고 때문인지 남기고, 신고 처리 트랜잭션(tx) 안에서 함께 실행합니다.
  */
-export async function setPostHidden(postId: number, hidden: boolean) {
-  const { count } = await getPrisma().post.updateMany({
-    where: { id: BigInt(postId), deletedAt: null, hiddenAt: hidden ? null : { not: null } },
-    data: { hiddenAt: hidden ? new Date() : null },
-  });
-  return count > 0;
+export async function setPostHidden(
+  postId: number,
+  hidden: boolean,
+  adminId: number,
+  options: { reportId?: number; tx?: Prisma.TransactionClient } = {},
+) {
+  const run = async (tx: Prisma.TransactionClient) => {
+    const { count } = await tx.post.updateMany({
+      where: { id: BigInt(postId), deletedAt: null, hiddenAt: hidden ? null : { not: null } },
+      data: { hiddenAt: hidden ? new Date() : null },
+    });
+    if (count === 0) return false;
+
+    await tx.postHideEvent.create({
+      data: {
+        postId: BigInt(postId),
+        adminId: BigInt(adminId),
+        action: hidden ? "hide" : "unhide",
+        reportId: options.reportId ? BigInt(options.reportId) : null,
+      },
+    });
+    return true;
+  };
+
+  return options.tx ? run(options.tx) : getPrisma().$transaction(run);
 }
 
 /**

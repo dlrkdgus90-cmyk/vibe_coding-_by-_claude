@@ -7,7 +7,8 @@ import { deletePostWithFiles, parsePostId, setPostHidden } from "@/lib/posts";
  * PATCH /api/admin/posts/:id
  */
 export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/posts/[id]">) {
-  if (!(await getAdminMember())) return forbiddenResponse();
+  const admin = await getAdminMember();
+  if (!admin) return forbiddenResponse();
 
   const id = parsePostId((await ctx.params).id);
   if (!id) return Response.json({ error: "잘못된 게시물입니다." }, { status: 400 });
@@ -18,7 +19,7 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/admin/post
     return Response.json({ error: "hidden에 true 또는 false를 보내 주세요." }, { status: 400 });
   }
 
-  if (!(await setPostHidden(id, hidden))) {
+  if (!(await setPostHidden(id, hidden, admin.id))) {
     return Response.json(
       { error: "없거나 삭제된 글이거나, 이미 그 상태입니다." },
       { status: 404 },

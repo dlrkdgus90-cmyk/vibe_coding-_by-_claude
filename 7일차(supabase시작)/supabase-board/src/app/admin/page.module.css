@@ -102,3 +102,66 @@
   border: 1px solid var(--line);
   border-radius: 0.75rem;
 }
+
+/* ---------- 신고·숨김 기록 ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 1rem;
+}
+
+.filter {
+  padding: 0.25rem 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.filter:hover,
+.filter:focus-visible {
+  color: var(--foreground);
+}
+
+.filterOn {
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.note {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.reasonCell {
+  min-width: 10rem;
+  max-width: 18rem;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+.detailText {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: pre-line;
+}
+
+.pending {
+  color: #b9770e;
+}
+
+.resolved {
+  color: var(--accent);
+}
+
+.dismissed {
+  color: var(--muted);
+}

@@ -8,6 +8,7 @@ import type { Category } from "@/lib/board-query";
 import { createCommentRecord, deleteCommentRecord, parseCommentInput } from "@/lib/comments";
 import { setPostLikeRecord } from "@/lib/likes";
 import { extractImageUrls } from "@/lib/post-content";
+import { createReportRecord, parseReportInput } from "@/lib/reports";
 import {
   createPostRecord,
   deletePostWithFiles,
@@ -156,4 +157,38 @@ export async function setPostLike(postId: number, liked: boolean) {
 
   revalidatePath("/");
   revalidatePath(`/posts/${id}`);
+}
+
+export type ReportFormState =
+  | { status: "error"; error: string; reason?: string; detail?: string }
+  | { status: "created" | "duplicate" }
+  | undefined;
+
+/**
+ * 게시물을 신고합니다. 로그인한 회원이 남의 공개 글에만 신고할 수 있고, 같은 글은 한 번만 신고됩니다.
+ * 이미 신고한 글이면 "duplicate"를 돌려주어 화면에 "이미 접수된 신고입니다"를 보여 줍니다.
+ */
+export async function reportPost(
+  postId: number,
+  _prev: ReportFormState,
+  formData: FormData,
+): Promise<ReportFormState> {
+  const id = parsePostId(postId);
+  if (!id) return { status: "error", error: "잘못된 게시물입니다." };
+
+  const member = await getCurrentMember();
+  if (!member) redirect(`/login?next=/posts/${id}`);
+
+  const { reason, detail, error } = parseReportInput(formData);
+  if (error || !reason) {
+    return { status: "error", error: error ?? "신고 사유를 골라 주세요.", reason: reason ?? undefined, detail };
+  }
+
+  const result = await createReportRecord(id, member.id, reason, detail);
+  if (result === "not_found") return { status: "error", error: "글이 삭제되었거나 숨김 처리되어 신고할 수 없습니다." };
+  if (result === "own_post") return { status: "error", error: "본인 글은 신고할 수 없습니다." };
+
+  revalidatePath(`/posts/${id}`);
+  revalidatePath("/admin/reports");
+  return { status: result };
 }

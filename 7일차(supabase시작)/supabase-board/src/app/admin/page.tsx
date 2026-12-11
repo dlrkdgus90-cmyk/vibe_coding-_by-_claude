@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminFilterForm } from "@/components/admin-filter-form";
+import { AdminNav } from "@/components/admin-nav";
 import { AdminPostActions } from "@/components/admin-post-actions";
 import { BoardPagination } from "@/components/board-pagination";
 import { getAdminMember, getAdminPosts } from "@/lib/admin";
@@ -22,6 +23,7 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <main className={styles.main}>
       <h1 className={styles.heading}>관리자</h1>
+      <AdminNav current="/admin" />
       <Suspense fallback={<p className={styles.summary}>불러오는 중…</p>}>
         <AdminPosts searchParams={searchParams} />
       </Suspense>

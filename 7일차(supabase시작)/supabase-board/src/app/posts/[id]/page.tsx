@@ -9,9 +9,11 @@ import { DeleteCommentButton } from "@/components/delete-comment-button";
 import { DeletePostButton } from "@/components/delete-post-button";
 import { LikeButton } from "@/components/like-button";
 import { PostBody } from "@/components/post-body";
+import { ReportButton } from "@/components/report-button";
 import { getCurrentMember } from "@/lib/auth";
 import { getPostLikeState } from "@/lib/likes";
 import { getPostDetail, parsePostId } from "@/lib/posts";
+import { hasReported } from "@/lib/reports";
 import { formatBytes } from "@/lib/upload-rules";
 
 export const metadata: Metadata = { title: "게시물 | 바이브코딩 게시판" };
@@ -45,7 +47,11 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
   const member = await getCurrentMember();
   if (!member) redirect(`/login?next=/posts/${id}`);
 
-  const [post, like] = await Promise.all([getPostDetail(id), getPostLikeState(id, member.id)]);
+  const [post, like, reported] = await Promise.all([
+    getPostDetail(id),
+    getPostLikeState(id, member.id),
+    hasReported(id, member.id),
+  ]);
   if (!post) notFound();
 
   return (
@@ -60,6 +66,9 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
 
       {/* 본인 글을 포함해, 로그인한 회원은 누구나 누를 수 있습니다. */}
       <LikeButton postId={post.id} liked={like.liked} count={like.count} />
+
+      {/* 신고는 남의 글에만 할 수 있습니다. 이미 신고한 글이면 "이미 접수된 신고입니다"가 보입니다. (실제 확인은 서버에서 다시 합니다) */}
+      {member.id !== post.authorId && <ReportButton postId={post.id} reported={reported} />}
 
       {post.attachments.length > 0 && (
         <section className={styles.attachments} aria-label="첨부파일">

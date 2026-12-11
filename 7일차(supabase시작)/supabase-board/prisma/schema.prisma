@@ -16,23 +16,26 @@ model Member {
   role      String   @default("user")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  posts      Post[]
-  comments   Comment[]
-  likes      PostLike[]
-  likeEvents PostLikeEvent[]
+  posts          Post[]
+  comments       Comment[]
+  likes          PostLike[]
+  likeEvents     PostLikeEvent[]
+  reports        PostReport[]    @relation("ReportReporter")
+  handledReports PostReport[]    @relation("ReportHandler")
+  hideEvents     PostHideEvent[]
 
   @@map("members")
 }
 
 model Post {
-  id        BigInt   @id @default(autoincrement())
-  memberId  BigInt   @map("member_id")
+  id        BigInt    @id @default(autoincrement())
+  memberId  BigInt    @map("member_id")
   title     String
   content   String
   /// DB의 CHECK 제약으로 '자유' 또는 '등반'만 허용됩니다. (prisma/add-post-category.sql)
-  category  String   @default("자유")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  category  String    @default("자유")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   /// Soft Delete: 값이 있으면 지워진(숨김) 글입니다. (prisma/add-post-deleted-at.sql)
   deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   /// 관리자가 숨긴 글입니다. 값이 있으면 게시판에서 보이지 않고, 숨김을 풀면 다시 보입니다. (prisma/add-post-hidden-at.sql)
@@ -43,6 +46,8 @@ model Post {
   attachments PostAttachment[]
   likes       PostLike[]
   likeEvents  PostLikeEvent[]
+  reports     PostReport[]
+  hideEvents  PostHideEvent[]
 
   @@index([memberId])
   @@index([category, id(sort: Desc)])
@@ -98,7 +103,7 @@ model PostLike {
   @@map("post_likes")
 }
 
-/// 좋아요를 누르고 취소한 기록입니다. 추가만 하고, 고치거나 지우지 않습니다. (DB 트리거가 막습니다)
+/// 좋아요를 누르고 취소한 기록입니다. 앱은 추가만 하고, 고치거나 지우지 않습니다.
 /// 테이블은 prisma/add-post-likes.sql로 만들었습니다.
 model PostLikeEvent {
   id        BigInt   @id @default(autoincrement())
@@ -114,4 +119,53 @@ model PostLikeEvent {
   @@index([postId, createdAt])
   @@index([memberId, createdAt])
   @@map("post_like_events")
+}
+
+/// 게시물 신고입니다. 같은 글 + 같은 신고자는 한 번만 신고할 수 있습니다. (UNIQUE 제약)
+/// 테이블은 prisma/add-post-reports.sql로 만들었습니다.
+model PostReport {
+  id         BigInt    @id @default(autoincrement())
+  postId     BigInt    @map("post_id")
+  reporterId BigInt    @map("reporter_id")
+  /// DB의 CHECK 제약으로 'spam', 'abuse', 'adult', 'illegal', 'other'만 허용됩니다.
+  reason     String
+  /// 상세 설명(선택). DB의 CHECK 제약으로 300자 이하만 허용됩니다.
+  detail     String?
+  /// DB의 CHECK 제약으로 'pending'(대기), 'resolved'(처리 완료), 'dismissed'(반려)만 허용됩니다.
+  status     String    @default("pending")
+  /// 처리한 관리자와 처리 일시입니다. 대기 중이면 둘 다 비어 있습니다. (DB의 CHECK 제약)
+  handledBy  BigInt?   @map("handled_by")
+  handledAt  DateTime? @map("handled_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  post       Post            @relation(fields: [postId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reporter   Member          @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  handler    Member?         @relation("ReportHandler", fields: [handledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  hideEvents PostHideEvent[]
+
+  @@unique([postId, reporterId], map: "post_reports_post_reporter_key")
+  @@index([status, id(sort: Desc)], map: "post_reports_status_idx")
+  @@index([reporterId], map: "post_reports_reporter_id_idx")
+  @@map("post_reports")
+}
+
+/// 글을 숨기거나 숨김을 푼 기록입니다. 앱은 추가만 하고, 고치거나 지우지 않습니다.
+/// 신고로 숨긴 경우 reportId에 그 신고 번호가 들어갑니다. 테이블은 prisma/add-post-reports.sql로 만들었습니다.
+model PostHideEvent {
+  id        BigInt   @id @default(autoincrement())
+  postId    BigInt   @map("post_id")
+  adminId   BigInt   @map("admin_id")
+  /// DB의 CHECK 제약으로 'hide' 또는 'unhide'만 허용됩니다.
+  action    String
+  reportId  BigInt?  @map("report_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post   Post        @relation(fields: [postId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  admin  Member      @relation(fields: [adminId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  report PostReport? @relation(fields: [reportId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([postId, createdAt], map: "post_hide_events_post_id_idx")
+  @@index([createdAt(sort: Desc)], map: "post_hide_events_created_at_idx")
+  @@map("post_hide_events")
 }

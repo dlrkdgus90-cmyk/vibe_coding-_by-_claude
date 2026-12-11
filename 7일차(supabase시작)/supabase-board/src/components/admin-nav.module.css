@@ -1,0 +1,26 @@
+.nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.link {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.875rem;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: var(--foreground);
+}
+
+.current {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
