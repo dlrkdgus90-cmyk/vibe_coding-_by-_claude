@@ -12,3 +12,6 @@ node_modules/
 .next/
 .vercel/
 .claude/settings.local.json
+
+# 게시판 앱은 자체 Git 저장소(dlrkdgus90-cmyk/Board)로 관리합니다
+7일차(supabase시작)/supabase-board/
