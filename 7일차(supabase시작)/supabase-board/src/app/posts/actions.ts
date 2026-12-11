@@ -6,6 +6,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { deleteBlobs, parseAttachments, parseUploadedUrls } from "@/lib/blob";
 import type { Category } from "@/lib/board-query";
 import { createCommentRecord, deleteCommentRecord, parseCommentInput } from "@/lib/comments";
+import { setPostLikeRecord } from "@/lib/likes";
 import { extractImageUrls } from "@/lib/post-content";
 import {
   createPostRecord,
@@ -138,4 +139,21 @@ export async function deleteComment(commentId: number) {
 
   revalidatePath("/");
   revalidatePath("/posts/[id]", "page");
+}
+
+/**
+ * 좋아요를 누르거나 취소합니다. 화면이 원하는 상태(liked)를 그대로 보내므로, 두 번 와도 결과가 같습니다.
+ * 본인 글에도 누를 수 있습니다.
+ */
+export async function setPostLike(postId: number, liked: boolean) {
+  const id = parsePostId(postId);
+  const member = await getCurrentMember();
+  if (!member) redirect("/login");
+
+  // 브라우저에서 온 값이므로 true/false가 아니면 무시합니다.
+  if (!id || typeof liked !== "boolean") return;
+  await setPostLikeRecord(id, member.id, liked);
+
+  revalidatePath("/");
+  revalidatePath(`/posts/${id}`);
 }

@@ -7,8 +7,10 @@ import { Author } from "@/components/author";
 import { CommentForm } from "@/components/comment-form";
 import { DeleteCommentButton } from "@/components/delete-comment-button";
 import { DeletePostButton } from "@/components/delete-post-button";
+import { LikeButton } from "@/components/like-button";
 import { PostBody } from "@/components/post-body";
 import { getCurrentMember } from "@/lib/auth";
+import { getPostLikeState } from "@/lib/likes";
 import { getPostDetail, parsePostId } from "@/lib/posts";
 import { formatBytes } from "@/lib/upload-rules";
 
@@ -43,7 +45,7 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
   const member = await getCurrentMember();
   if (!member) redirect(`/login?next=/posts/${id}`);
 
-  const post = await getPostDetail(id);
+  const [post, like] = await Promise.all([getPostDetail(id), getPostLikeState(id, member.id)]);
   if (!post) notFound();
 
   return (
@@ -55,6 +57,9 @@ async function PostSection({ params }: Pick<PageProps<"/posts/[id]">, "params">)
       </p>
 
       <PostBody content={post.content} />
+
+      {/* 본인 글을 포함해, 로그인한 회원은 누구나 누를 수 있습니다. */}
+      <LikeButton postId={post.id} liked={like.liked} count={like.count} />
 
       {post.attachments.length > 0 && (
         <section className={styles.attachments} aria-label="첨부파일">

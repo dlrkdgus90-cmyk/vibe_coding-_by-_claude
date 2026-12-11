@@ -43,7 +43,7 @@ function buildOrderBy(sort: Sort) {
 
 /**
  * 게시판 목록에 필요한 것을 한 번에 조회합니다.
- * 현재 페이지의 게시물 제목 목록과, 같은 조건의 전체 개수를 동시에 조회해서 총 페이지 수를 계산합니다.
+ * 현재 페이지의 게시물 제목·좋아요 수 목록과, 같은 조건의 전체 개수를 동시에 조회해서 총 페이지 수를 계산합니다.
  * (내용·댓글은 상세 화면에서 봅니다)
  */
 export async function getBoard(query: BoardQuery) {
@@ -52,8 +52,12 @@ export async function getBoard(query: BoardQuery) {
   const orderBy = buildOrderBy(query.sort);
 
   const fetchPosts = (page: number) =>
-    prisma.$queryRaw<{ id: bigint; title: string }[]>`
-      SELECT id, title FROM public.posts
+    prisma.$queryRaw<{ id: bigint; title: string; like_count: number }[]>`
+      SELECT
+        id,
+        title,
+        (SELECT count(*)::int FROM public.post_likes l WHERE l.post_id = posts.id) AS like_count
+      FROM public.posts
       ${where}
       ${orderBy}
       LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}
@@ -77,6 +81,6 @@ export async function getBoard(query: BoardQuery) {
     totalPages,
     page,
     // bigint는 화면으로 넘길 수 없어서 number로 바꿉니다.
-    posts: posts.map((post) => ({ id: Number(post.id), title: post.title })),
+    posts: posts.map((post) => ({ id: Number(post.id), title: post.title, likeCount: post.like_count })),
   };
 }

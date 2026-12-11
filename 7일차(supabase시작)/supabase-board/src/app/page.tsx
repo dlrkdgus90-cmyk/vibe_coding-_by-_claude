@@ -73,7 +73,12 @@ async function Board({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           {posts.map((post) => (
             <li key={post.id}>
               <Link className={styles.titleLink} href={`/posts/${post.id}`}>
-                {post.title}
+                <span>{post.title}</span>
+                {post.likeCount > 0 && (
+                  <span className={styles.likeCount} aria-label={`좋아요 ${post.likeCount}개`}>
+                    {`♥ ${post.likeCount}`}
+                  </span>
+                )}
               </Link>
             </li>
           ))}
